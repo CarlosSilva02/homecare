@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Home</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+    <main>
+        <div id="flash"></div>
+
+        <section class="hero">
+            <h1>Find Trusted Help for Your Home</h1>
+
+            <p>
+                Compare local providers and their hourly rates,
+                book a job, and leave a review when the work is done.
+            </p>
+
+            <form id="f" class="row">
+
+                <input
+                    id="q"
+                    placeholder="Search services, e.g. plumbing"
+                    aria-label="Search services"
+                >
+
+                <button type="submit">Search</button>
+
+            </form>
+        </section>
+
+        <h2>Available Services</h2>
+
+        <div id="list" class="cards"></div>
+
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        async function load() {
+            const query = document.getElementById("q").value.trim();
+
+            const rows = await api(
+                "GET",
+                "/services?q=" + encodeURIComponent(query)
+            );
+
+            const list = document.getElementById("list");
+
+            if (rows.length === 0) {
+                list.innerHTML = "<p>No services match your search.</p>";
+                return;
+            }
+
+            let html = "";
+
+            for (const service of rows) {
+                html += `
+                    <div class="card">
+                        <h3>${esc(service.title)}</h3>
+
+                        <p>${esc(service.description)}</p>
+
+                        <p class="price">
+                            From ${money(service.base_price)}
+                        </p>
+
+                        <a
+                            class="btn"
+                            href="/search.html?service_id=${service.service_id}">
+                            View Providers
+                        </a>
+                    </div>
+                `;
+            }
+
+            list.innerHTML = html;
+        }
+
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+            run(load);
+        });
+
+        run(load);
+    </script>
+
+</body>
+
+</html>

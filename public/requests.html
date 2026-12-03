@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Booking Requests</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body data-role="Provider">
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Booking Requests</h1>
+
+        <div id="list"></div>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        const NEXT = {
+            Pending: [
+                ["Confirmed", "Confirm"],
+                ["Cancelled", "Cancel"]
+            ],
+            Confirmed: [
+                ["Completed", "Mark completed"],
+                ["Cancelled", "Cancel"]
+            ]
+        };
+
+        async function load() {
+            const rows = await api("GET", "/my/bookings");
+
+            if (rows.length === 0) {
+                list.innerHTML = "<p>No booking requests yet.</p>";
+                return;
+            }
+
+            let html = `
+                <table>
+                    <tr>
+                        <th>#</th>
+                        <th>Customer</th>
+                        <th>Service</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+            `;
+
+            for (const booking of rows) {
+                html += `
+                    <tr>
+                        <td>${booking.booking_id}</td>
+                        <td>${esc(booking.customer)}</td>
+                        <td>${esc(booking.service)}</td>
+                        <td>${when(booking.booking_date)}</td>
+                        <td>
+                            <span class="pill ${booking.status}">
+                                ${booking.status}
+                            </span>
+                        </td>
+                        <td>
+                `;
+
+                const actions = NEXT[booking.status] || [];
+
+                for (const action of actions) {
+                    const status = action[0];
+                    const text = action[1];
+
+                    html += `
+                        <button
+                            class="${status === "Cancelled" ? "danger" : ""}"
+                            data-id="${booking.booking_id}"
+                            data-s="${status}">
+                            ${text}
+                        </button>
+                    `;
+                }
+
+                html += `
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += "</table>";
+
+            list.innerHTML = html;
+        }
+
+        list.addEventListener("click", function (event) {
+            const id = event.target.dataset.id;
+            const status = event.target.dataset.s;
+
+            if (!id) {
+                return;
+            }
+
+            run(async function () {
+                await api("PUT", `/bookings/${id}/status`, {
+                    status: status
+                });
+
+                flash(`Booking #${id} is now ${status}.`);
+
+                await load();
+            });
+        });
+
+        document.addEventListener("homecare-ready", function () {
+            run(load);
+        });
+    </script>
+
+</body>
+
+</html>

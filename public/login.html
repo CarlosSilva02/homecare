@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Log In</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Log In</h1>
+
+        <form id="f" class="form">
+
+            <label>
+                Email
+                <input id="email" type="email" required>
+            </label>
+
+            <label>
+                Password
+                <input id="password" type="password" required>
+            </label>
+
+            <button type="submit">Log In</button>
+
+        </form>
+
+        <p>
+            New here?
+            <a href="/register.html">Create an account</a>.
+        </p>
+
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            run(async function () {
+                const response = await api("POST", "/login", {
+                    email: email.value,
+                    password: password.value
+                });
+
+                const next = qs("next");
+
+                if (next && next.startsWith("/")) {
+                    location.href = next;
+                    return;
+                }
+
+                if (response.user.role === "Customer") {
+                    location.href = "/bookings.html";
+                } else if (response.user.role === "Provider") {
+                    location.href = "/dashboard.html";
+                } else if (response.user.role === "Admin") {
+                    location.href = "/admin.html";
+                }
+            });
+        });
+    </script>
+
+</body>
+
+</html>

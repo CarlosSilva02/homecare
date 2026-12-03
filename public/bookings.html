@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - My Bookings</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body data-role="Customer">
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>My Bookings</h1>
+
+        <div id="list"></div>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        async function load() {
+            const rows = await api("GET", "/my/bookings");
+
+            if (rows.length === 0) {
+                list.innerHTML =
+                    '<p>You have no bookings yet. <a href="/search.html">Find a provider</a>.</p>';
+                return;
+            }
+
+            let html = `
+                <table>
+                    <tr>
+                        <th>#</th>
+                        <th>Service</th>
+                        <th>Provider</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+            `;
+
+            for (const booking of rows) {
+                html += `
+                    <tr>
+                        <td>${booking.booking_id}</td>
+                        <td>${esc(booking.service)}</td>
+                        <td>${esc(booking.provider)}</td>
+                        <td>${when(booking.booking_date)}</td>
+
+                        <td>
+                            <span class="pill ${booking.status}">
+                                ${booking.status}
+                            </span>
+                        </td>
+
+                        <td>
+                `;
+
+                if (
+                    booking.status === "Pending" ||
+                    booking.status === "Confirmed"
+                ) {
+                    html += `
+                        <button
+                            class="danger"
+                            data-cancel="${booking.booking_id}">
+                            Cancel
+                        </button>
+                    `;
+                }
+
+                if (
+                    booking.status === "Completed" &&
+                    !booking.review_id
+                ) {
+                    html += `
+                        <a
+                            class="btn"
+                            href="/review.html?booking=${booking.booking_id}">
+                            Leave Review
+                        </a>
+                    `;
+                }
+
+                if (booking.review_id) {
+                    html += `
+                        Reviewed (${booking.rating}/5)
+                    `;
+                }
+
+                html += `
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += "</table>";
+
+            list.innerHTML = html;
+        }
+
+        list.addEventListener("click", function (event) {
+            const bookingId = event.target.dataset.cancel;
+
+            if (!bookingId) {
+                return;
+            }
+
+            if (!confirm("Cancel this booking?")) {
+                return;
+            }
+
+            run(async function () {
+                await api("PUT", `/bookings/${bookingId}/status`, {
+                    status: "Cancelled"
+                });
+
+                flash(`Booking #${bookingId} is now Cancelled.`);
+
+                await load();
+            });
+        });
+
+        document.addEventListener("homecare-ready", function () {
+            if (qs("booked")) {
+                flash("Booking requested. Status: Pending.");
+            }
+
+            run(load);
+        });
+    </script>
+
+</body>
+
+</html>

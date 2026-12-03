@@ -1,0 +1,10 @@
+PASS Retrieve service catalog
+PASS Retrieve providers by service
+PASS Retrieve provider details
+PASS Insert booking
+PASS Update booking status
+PASS Update provider hourly rate
+PASS Delete provider skill
+PASS Reject incorrect login
+
+8/8 tests passed

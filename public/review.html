@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Leave a Review</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body data-role="Customer">
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Review Your Job</h1>
+
+        <p id="info"></p>
+
+        <form id="f" class="form">
+
+            <label>
+                Rating
+                <select id="rating">
+                    <option value="5">5 stars</option>
+                    <option value="4">4 stars</option>
+                    <option value="3">3 stars</option>
+                    <option value="2">2 stars</option>
+                    <option value="1">1 star</option>
+                </select>
+            </label>
+
+            <label>
+                Comment
+                <textarea id="comment" rows="4"></textarea>
+            </label>
+
+            <button type="submit">Submit Review</button>
+            <a href="/bookings.html">Back</a>
+
+        </form>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        const bookingId = qs("booking");
+
+        run(async function () {
+            const booking = await api(
+                "GET",
+                "/my/bookings/" + encodeURIComponent(bookingId)
+            );
+
+            info.textContent =
+                `${booking.service} with ${booking.provider} ` +
+                `(booking #${booking.booking_id})`;
+        });
+
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            run(async function () {
+                await api("POST", "/reviews", {
+                    booking_id: bookingId,
+                    rating: rating.value,
+                    comment: comment.value
+                });
+
+                location.href = "/bookings.html";
+            });
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Create Account</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Create an Account</h1>
+
+        <form id="f" class="form">
+
+            <label>
+                Full Name
+                <input id="fullname" required>
+            </label>
+
+            <label>
+                Email
+                <input id="email" type="email" required>
+            </label>
+
+            <label>
+                Password (8+ characters)
+                <input
+                    id="password"
+                    type="password"
+                    minlength="8"
+                    required
+                >
+            </label>
+
+            <label>
+                I want to
+                <select id="role">
+                    <option value="Customer">
+                        Hire providers (Customer)
+                    </option>
+                    <option value="Provider">
+                        Offer services (Provider)
+                    </option>
+                </select>
+            </label>
+
+            <button type="submit">Create Account</button>
+
+        </form>
+
+        <p>
+            Already registered?
+            <a href="/login.html">Log in</a>.
+        </p>
+
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            run(async function () {
+                const response = await api("POST", "/register", {
+                    name: document.getElementById("fullname").value,
+                    email: email.value,
+                    password: password.value,
+                    role: role.value
+                });
+
+                if (response.user.role === "Provider") {
+                    location.href = "/dashboard.html";
+                } else {
+                    location.href = "/bookings.html";
+                }
+            });
+        });
+    </script>
+
+</body>
+
+</html>

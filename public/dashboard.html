@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Provider Dashboard</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body data-role="Provider">
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Provider Dashboard</h1>
+
+        <div id="stats" class="cards"></div>
+
+        <h2>My Services</h2>
+
+        <div id="skills"></div>
+
+        <p>
+            <a class="btn" href="/skills.html">Manage Services</a>
+            <a class="btn" href="/requests.html">View Booking Requests</a>
+        </p>
+
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        run(async function () {
+            const data = await api("GET", "/my/summary");
+
+            const summary = data.summary;
+
+            const statuses = [
+                "Pending",
+                "Confirmed",
+                "Completed",
+                "Cancelled"
+            ];
+
+            let statsHtml = "";
+
+            for (const status of statuses) {
+                statsHtml += `
+                    <div class="card stat">
+                        <span class="big">
+                            ${summary.counts[status] || 0}
+                        </span>
+                        ${status}
+                    </div>
+                `;
+            }
+
+            statsHtml += `
+                <div class="card stat">
+                    <span class="big">
+                        ${summary.avg_rating || "-"}
+                    </span>
+                    Average Rating (${summary.reviews})
+                </div>
+            `;
+
+            stats.innerHTML = statsHtml;
+
+            if (data.skills.length === 0) {
+                skills.innerHTML =
+                    "<p>You have not listed any services yet.</p>";
+                return;
+            }
+
+            let skillsHtml = `
+                <table>
+                    <tr>
+                        <th>Service</th>
+                        <th>Hourly Rate</th>
+                    </tr>
+            `;
+
+            for (const skill of data.skills) {
+                skillsHtml += `
+                    <tr>
+                        <td>${esc(skill.title)}</td>
+                        <td>${money(skill.hourly_rate)}/hr</td>
+                    </tr>
+                `;
+            }
+
+            skillsHtml += "</table>";
+
+            skills.innerHTML = skillsHtml;
+        });
+    </script>
+
+</body>
+
+</html>

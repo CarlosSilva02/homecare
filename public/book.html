@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Request Booking</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body data-role="Customer">
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Request a Booking</h1>
+
+        <div id="info"></div>
+
+        <form id="f" class="form">
+
+            <label>
+                Date and Time
+                <input
+                    id="dt"
+                    type="datetime-local"
+                    required
+                >
+            </label>
+
+            <button type="submit">Submit Request</button>
+
+            <a id="back" href="/search.html">Cancel</a>
+
+        </form>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        const providerId = qs("provider");
+        const serviceId = qs("service");
+
+        back.href = "/provider.html?id=" + encodeURIComponent(providerId);
+
+        run(async function () {
+            const data = await api(
+                "GET",
+                "/providers/" + encodeURIComponent(providerId)
+            );
+
+            const skill = data.skills.find(function (item) {
+                return String(item.service_id) === serviceId;
+            });
+
+            if (!skill) {
+                throw new Error(
+                    "That provider does not offer this service."
+                );
+            }
+
+            info.innerHTML = `
+                <p>
+                    <strong>${esc(skill.title)}</strong>
+                    with
+                    <strong>${esc(data.provider.name)}</strong>
+                    at ${money(skill.hourly_rate)}/hr
+                </p>
+            `;
+        });
+
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            run(async function () {
+                const bookingDate = new Date(
+                    document.getElementById("dt").value
+                ).toISOString();
+
+                await api("POST", "/bookings", {
+                    provider_id: providerId,
+                    service_id: serviceId,
+                    booking_date: bookingDate
+                });
+
+                location.href = "/bookings.html?booked=1";
+            });
+        });
+    </script>
+
+</body>
+
+</html>

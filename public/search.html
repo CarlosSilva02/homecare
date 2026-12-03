@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Find Providers</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Find Providers</h1>
+
+        <form id="f" class="row">
+            <select id="service" aria-label="Service">
+                <option value="">Choose a service...</option>
+            </select>
+
+            <select id="order" aria-label="Sort by">
+                <option value="rate">Lowest rate first</option>
+                <option value="name">Name</option>
+            </select>
+
+            <button type="submit">Search</button>
+        </form>
+
+        <div id="result"></div>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        let services = [];
+
+        async function show() {
+            const id = service.value;
+
+            if (!id) {
+                result.innerHTML = "";
+                return;
+            }
+
+            const selectedService = services.find(function (item) {
+                return String(item.service_id) === id;
+            });
+
+            const rows = await api(
+                "GET",
+                `/services/${id}/providers?order=${order.value}`
+            );
+
+            let html = `<h2>Providers for ${esc(selectedService.title)}</h2>`;
+
+            if (rows.length === 0) {
+                html += "<p>No providers offer this service yet.</p>";
+                result.innerHTML = html;
+                return;
+            }
+
+            html += `
+                <table>
+                    <tr>
+                        <th>Provider</th>
+                        <th>Hourly Rate</th>
+                        <th>Rating</th>
+                        <th></th>
+                    </tr>
+            `;
+
+            for (const provider of rows) {
+                let rating = "No reviews yet";
+
+                if (provider.review_count) {
+                    rating = `${provider.avg_rating} / 5 (${provider.review_count})`;
+                }
+
+                html += `
+                    <tr>
+                        <td>${esc(provider.name)}</td>
+                        <td>${money(provider.hourly_rate)}/hr</td>
+                        <td>${rating}</td>
+                        <td>
+                            <a
+                                class="btn"
+                                href="/provider.html?id=${provider.user_id}">
+                                View Provider
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += "</table>";
+
+            result.innerHTML = html;
+        }
+
+        run(async function () {
+            services = await api("GET", "/services");
+
+            service.innerHTML += services
+                .map(function (item) {
+                    return `
+                        <option value="${item.service_id}">
+                            ${esc(item.title)}
+                        </option>
+                    `;
+                })
+                .join("");
+
+            if (qs("service_id")) {
+                service.value = qs("service_id");
+                await show();
+            }
+        });
+
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+            run(show);
+        });
+    </script>
+
+</body>
+
+</html>

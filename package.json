@@ -1,0 +1,23 @@
+{
+  "name": "homecare",
+  "version": "2.0.0",
+  "description": "HomeCare - online marketplace for arranging or offering home services (CSCI 4333 Part C)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "setup": "node setup_db.js",
+    "test": "node test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "express": "^5.1.0",
+    "express-session": "^1.19.0",
+    "pg": "^8.13.0"
+  }
+}

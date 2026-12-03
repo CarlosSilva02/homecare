@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Provider Details</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+
+    <main>
+        <div id="flash"></div>
+
+        <div id="box">
+            <p>Loading...</p>
+        </div>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        let currentUser = null;
+
+        document.addEventListener("homecare-ready", function (event) {
+            currentUser = event.detail.user;
+            run(load);
+        });
+
+        async function load() {
+            const providerId = encodeURIComponent(qs("id"));
+
+            const data = await api("GET", "/providers/" + providerId);
+
+            const summary = data.summary;
+
+            let html = `
+                <h1>${esc(data.provider.name)}</h1>
+            `;
+
+            if (summary.reviews) {
+                html += `
+                    <p>
+                        Average rating ${summary.avg_rating} / 5
+                        from ${summary.reviews} review(s)
+                    </p>
+                `;
+            } else {
+                html += "<p>No reviews yet.</p>";
+            }
+
+            html += `
+                <h2>Services and Rates</h2>
+
+                <table>
+                    <tr>
+                        <th>Service</th>
+                        <th>Hourly Rate</th>
+                        <th></th>
+                    </tr>
+            `;
+
+            for (const skill of data.skills) {
+                html += `
+                    <tr>
+                        <td>${esc(skill.title)}</td>
+                        <td>${money(skill.hourly_rate)}/hr</td>
+                        <td>
+                `;
+
+                if (currentUser && currentUser.role === "Customer") {
+                    html += `
+                        <a
+                            class="btn"
+                            href="/book.html?provider=${data.provider.user_id}&service=${skill.service_id}">
+                            Request Booking
+                        </a>
+                    `;
+                } else if (!currentUser) {
+                    html += `
+                        <a href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">
+                            Log in to book
+                        </a>
+                    `;
+                }
+
+                html += `
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += `
+                </table>
+
+                <h2>Reviews</h2>
+            `;
+
+            if (data.reviews.length === 0) {
+                html += "<p>No reviews yet.</p>";
+            } else {
+                for (const review of data.reviews) {
+                    html += `
+                        <div class="card">
+                            <strong>${review.rating} / 5</strong>
+                            &middot;
+                            ${esc(review.service)}
+                            &middot;
+                            ${esc(review.customer)}
+
+                            <p>${esc(review.comment)}</p>
+                        </div>
+                    `;
+                }
+            }
+
+            box.innerHTML = html;
+        }
+    </script>
+
+</body>
+
+</html>

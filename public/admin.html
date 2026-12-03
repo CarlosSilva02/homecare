@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - Service Catalog</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body data-role="Admin">
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Service Catalog</h1>
+
+        <h2 id="ftitle">Add a Service</h2>
+
+        <form id="f" class="form">
+
+            <input type="hidden" id="sid">
+
+            <label>
+                Title
+                <input id="title" required>
+            </label>
+
+            <label>
+                Description
+                <textarea id="desc" rows="3"></textarea>
+            </label>
+
+            <label>
+                Base Price
+                <input
+                    id="price"
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    required
+                >
+            </label>
+
+            <div>
+                <button type="submit" id="save">Add Service</button>
+
+                <button
+                    type="button"
+                    class="link"
+                    id="cancel"
+                    hidden>
+                    Cancel Edit
+                </button>
+            </div>
+
+        </form>
+
+        <h2>All Services</h2>
+
+        <div id="list"></div>
+
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        let rows = [];
+
+        function reset() {
+            f.reset();
+
+            sid.value = "";
+
+            ftitle.textContent = "Add a Service";
+            save.textContent = "Add Service";
+
+            cancel.hidden = true;
+        }
+
+        async function load() {
+            rows = await api("GET", "/services");
+
+            let html = `
+                <table>
+                    <tr>
+                        <th>Title</th>
+                        <th>Description</th>
+                        <th>Base Price</th>
+                        <th></th>
+                    </tr>
+            `;
+
+            for (const service of rows) {
+                html += `
+                    <tr>
+                        <td>${esc(service.title)}</td>
+                        <td>${esc(service.description)}</td>
+                        <td>${money(service.base_price)}</td>
+
+                        <td>
+                            <button data-edit="${service.service_id}">
+                                Edit
+                            </button>
+
+                            <button
+                                class="danger"
+                                data-del="${service.service_id}">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += "</table>";
+
+            list.innerHTML = html;
+        }
+
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            run(async function () {
+                await api("POST", "/admin/services", {
+                    service_id: sid.value || null,
+                    title: title.value,
+                    description: desc.value,
+                    base_price: price.value
+                });
+
+                flash("Service saved.");
+
+                reset();
+
+                await load();
+            });
+        });
+
+        cancel.addEventListener("click", reset);
+
+        list.addEventListener("click", function (event) {
+            const editId = event.target.dataset.edit;
+            const deleteId = event.target.dataset.del;
+
+            if (editId) {
+                const service = rows.find(function (item) {
+                    return String(item.service_id) === editId;
+                });
+
+                sid.value = editId;
+                title.value = service.title;
+                desc.value = service.description || "";
+                price.value = service.base_price;
+
+                ftitle.textContent = "Edit Service";
+                save.textContent = "Save Changes";
+
+                cancel.hidden = false;
+
+                window.scrollTo(0, 0);
+            }
+
+            if (deleteId && confirm("Delete this service?")) {
+                run(async function () {
+                    await api(
+                        "DELETE",
+                        "/admin/services/" + deleteId
+                    );
+
+                    flash("Service deleted.");
+
+                    await load();
+                });
+            }
+        });
+
+        run(load);
+    </script>
+
+</body>
+
+</html>

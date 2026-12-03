@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>HomeCare - My Services</title>
+
+    <link rel="stylesheet" href="/style.css">
+</head>
+
+<body data-role="Provider">
+
+    <main>
+        <div id="flash"></div>
+
+        <h1>Manage My Services</h1>
+
+        <form id="f" class="row">
+            <select id="service" aria-label="Service" required>
+                <option value="">Choose a service...</option>
+            </select>
+
+            <input
+                id="rate"
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="Hourly rate"
+                aria-label="Hourly rate"
+                required
+            >
+
+            <button type="submit">Add or Update</button>
+        </form>
+
+        <h2>Current Services</h2>
+
+        <div id="list"></div>
+    </main>
+
+    <script src="/common.js"></script>
+    <script src="/nav.js"></script>
+
+    <script>
+        async function load() {
+            const rows = await api("GET", "/my/skills");
+
+            if (rows.length === 0) {
+                list.innerHTML = "<p>No services listed yet.</p>";
+                return;
+            }
+
+            let html = `
+                <table>
+                    <tr>
+                        <th>Service</th>
+                        <th>Hourly Rate</th>
+                        <th></th>
+                    </tr>
+            `;
+
+            for (const skill of rows) {
+                html += `
+                    <tr>
+                        <td>${esc(skill.title)}</td>
+                        <td>${money(skill.hourly_rate)}/hr</td>
+                        <td>
+                            <button
+                                class="danger"
+                                data-rm="${skill.service_id}">
+                                Remove
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            html += "</table>";
+
+            list.innerHTML = html;
+        }
+
+        run(async () => {
+            const services = await api("GET", "/services");
+
+            service.innerHTML += services
+                .map(item => `
+                    <option value="${item.service_id}">
+                        ${esc(item.title)}
+                    </option>
+                `)
+                .join("");
+
+            await load();
+        });
+
+        document.getElementById("f").addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            run(async () => {
+                await api("POST", "/my/skills", {
+                    service_id: service.value,
+                    hourly_rate: rate.value
+                });
+
+                flash("Service and rate saved.");
+
+                await load();
+            });
+        });
+
+        list.addEventListener("click", function (event) {
+            const id = event.target.dataset.rm;
+
+            if (!id) {
+                return;
+            }
+
+            if (!confirm("Remove this service?")) {
+                return;
+            }
+
+            run(async () => {
+                await api("DELETE", "/my/skills/" + id);
+
+                flash("Service removed from your list.");
+
+                await load();
+            });
+        });
+    </script>
+
+</body>
+
+</html>
