@@ -81,9 +81,14 @@ async function saveProviderSkill(providerId, serviceId, hourlyRate) {
           [providerId, serviceId, hourlyRate]);
   return [];
 }
-const removeProviderSkill = (providerId, serviceId) =>
-  q('DELETE FROM ProviderSkills WHERE provider_id=$1 AND service_id=$2', [providerId, serviceId]);
+async function removeProviderSkill(providerId, serviceId) {
+  await q(
+    'DELETE FROM ProviderSkills WHERE provider_id=$1 AND service_id=$2',
+    [providerId, serviceId]
+  );
 
+  return [];
+}
 async function saveService(adminId, title, description, basePrice, serviceId) {
   if (!(await checkUserRole(adminId, ['Admin']))) return { errors: ['Only administrators can edit the catalog.'] };
   const errors = validateRequest('save_service', { title, base_price: basePrice });

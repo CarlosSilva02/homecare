@@ -6,28 +6,44 @@ const results = [];
 function cookieJar() {
   let cookie = '';
 
-  return async (base, method, path, body) => {
+  return async (base, method, path, body = {}) => {
+
+    const headers = {};
+
+    if (cookie) {
+      headers.cookie = cookie;
+    }
+
+    if (method === 'POST' || method === 'PUT' || method === 'DELETE') {
+      headers['Content-Type'] = 'application/json';
+    }
+
     const res = await fetch(base + path, {
       method,
-      headers: Object.assign(
-        {},
-        cookie ? { cookie } : {},
-        body ? { 'Content-Type': 'application/json' } : {}
-      ),
-      body: body ? JSON.stringify(body) : undefined
+      headers,
+      body: ['POST', 'PUT', 'DELETE'].includes(method)
+        ? JSON.stringify(body)
+        : undefined
     });
 
-    const cookies = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+    const cookies = res.headers.getSetCookie
+      ? res.headers.getSetCookie()
+      : [];
+
     if (cookies.length) {
       cookie = cookies.map(c => c.split(';')[0]).join('; ');
     }
 
     let data = null;
+
     try {
       data = await res.json();
     } catch {}
 
-    return { status: res.status, data };
+    return {
+      status: res.status,
+      data
+    };
   };
 }
 
@@ -62,6 +78,7 @@ const db = async (sql, params = []) =>
 
   check(
     'Retrieve service catalog',
+    Array.isArray(r.data) &&
     r.data.some(x => x.title === 'Plumbing')
   );
 
@@ -137,7 +154,7 @@ const db = async (sql, params = []) =>
 
   check(
     'Insert booking',
-    r.data.ok
+    r.data.ok === true
   );
 
 
@@ -159,7 +176,7 @@ const db = async (sql, params = []) =>
 
   check(
     'Update booking status',
-    r.data.ok
+    r.data.ok === true
   );
 
 
@@ -188,25 +205,21 @@ const db = async (sql, params = []) =>
   );
 
 
-  r = await call(
-    provider,
-    'DELETE',
-    `/my/skills/${ac}`
-  );
+r = await call(
+  provider,
+  'DELETE',
+  `/my/skills/${ac}`
+);
 
+const deleted = await db(
+  'SELECT * FROM ProviderSkills WHERE provider_id=$1 AND service_id=$2',
+  [mike, ac]
+);
 
-  const deleted = (
-    await db(
-      'SELECT * FROM ProviderSkills WHERE provider_id=$1 AND service_id=$2',
-      [mike, ac]
-    )
-  );
-
-
-  check(
-    'Delete provider skill',
-    deleted.length === 0
-  );
+check(
+  'Delete provider skill',
+  r.status === 200 && deleted.length === 0
+);
 
 
   r = await call(
@@ -233,7 +246,10 @@ const db = async (sql, params = []) =>
 
 
   await pool.query(
-    'UPDATE ProviderSkills SET hourly_rate=90 WHERE provider_id=$1 AND service_id=$2',
+    `INSERT INTO ProviderSkills (provider_id, service_id, hourly_rate)
+     VALUES ($1, $2, 90)
+     ON CONFLICT (provider_id, service_id)
+     DO UPDATE SET hourly_rate=90`,
     [mike, ac]
   );
 
@@ -249,6 +265,5 @@ const db = async (sql, params = []) =>
   process.exit(
     passed === results.length ? 0 : 1
   );
-
 
 })();
